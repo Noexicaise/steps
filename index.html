@@ -772,6 +772,7 @@ footer a{color:var(--text-dim);}
     <a href="#steps-sec-climb">Dénivelé</a>
     <a href="#steps-sec-kcal">Calories</a>
     <a href="#steps-sec-records">Records</a>
+    <a href="#steps-sec-perspective">Perspective</a>
   </nav>
 
   <!-- ============ VOLUME & EVOLUTION ============ -->
@@ -963,6 +964,18 @@ footer a{color:var(--text-dim);}
       </div>
     </div>
     <div class="grid grid-4" id="stepsRecordCards"></div>
+  </section>
+
+  <!-- ============ EN PERSPECTIVE (PAS) ============ -->
+  <section id="steps-sec-perspective">
+    <div class="section-head">
+      <div>
+        <span class="section-num">11 — En perspective</span>
+        <h2 class="section-title">Chaque pas, mis bout à bout</h2>
+        <p class="section-desc">Sur l'ensemble de l'historique quotidien de la montre (depuis juillet 2017), tous déplacements confondus — indépendant des filtres ci-dessus.</p>
+      </div>
+    </div>
+    <div class="grid grid-3" id="stepsPerspectiveCards"></div>
   </section>
 
   <footer>
@@ -3103,6 +3116,50 @@ function renderPerspective(){
   `).join('');
 }
 renderPerspective();
+
+/* ============================================================
+   "EN PERSPECTIVE" — page Pas : fun facts sur tout l'historique
+   quotidien (indépendant des filtres), rendus une fois au chargement.
+   ============================================================ */
+function renderStepsPerspective(){
+  const act = STEPS_ALL.filter(r=>r.s>0);
+  const totalKm = act.reduce((s,r)=>s+r.k,0);
+  const avgKm = totalKm/act.length;
+  const totalClimb = act.reduce((s,r)=>s+(r.e||0),0);
+  const effortMin = act.reduce((s,r)=>s+(r.i||0)+(r.v||0),0);
+  const totalActive = act.reduce((s,r)=>s+(r.a||0),0);
+  const d10 = act.filter(r=>r.s>=10000);
+  const streak = computeStreaks(act, 10000, true)[0];
+  const rec = act.reduce((a,b)=> b.s>a.s?b:a);
+  const wd = Array.from({length:7}, ()=>({sum:0, n:0}));
+  for(const r of act){ wd[r.wdMon].sum += r.s; wd[r.wdMon].n++; }
+  const wdAvg = wd.map(x=>x.sum/x.n);
+  const bestW = wdAvg.indexOf(Math.max(...wdAvg)), worstW = wdAvg.indexOf(Math.min(...wdAvg));
+  const DAYS = ['lundi','mardi','mercredi','jeudi','vendredi','samedi','dimanche'];
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+  const facts = [
+    { icon:'🌍', big:`${nf1.format(totalKm/40075)}×`, label:'le tour de la Terre', sub:`${fmtKm(totalKm)} km parcourus selon la montre, tous déplacements confondus` },
+    { icon:'🏟️', big:`${nf0.format(totalKm*1000/400)}`, label:"tours de piste d'athlétisme", sub:'à raison de 400 m le tour' },
+    { icon:'🏃', big:`${nf1.format(42.195/avgKm)}`, label:'jours pour parcourir un marathon', sub:`à ${nf1.format(avgKm)} km par jour en moyenne` },
+    { icon:'🗼', big:`${nf0.format(totalClimb/330)}×`, label:'la Tour Eiffel en dénivelé', sub:`${nf0.format(totalClimb)} m grimpés au fil des journées (depuis nov. 2020)` },
+    { icon:'⏱️', big:`${nf1.format(effortMin/1440)}`, label:"jours pleins d'effort modéré ou intense", sub:`${nf0.format(effortMin/60)} heures d'intensité cumulées (depuis nov. 2020)` },
+    { icon:'🍟', big:`${nf0.format(totalActive/500)}`, label:'cornets de frites brûlés', sub:`${nf1.format(totalActive/1e6)} M de kcal actives au total (≈ 500 kcal le cornet)` },
+    { icon:'🏆', big:`${nf1.format(d10.length/act.length*100)} %`, label:'des jours à 10 000 pas ou plus', sub:`${nf0.format(d10.length)} jours sur ${nf0.format(act.length)} · série record : ${nf0.format(streak.len)} jours` },
+    { icon:'📅', big:`${nf0.format(rec.s)}`, label:'pas en une seule journée', sub:`${fmtDateFR(rec.dateObj)} · ${fmtKm1(rec.k)} km parcourus` },
+    { icon:'📆', big:cap(DAYS[bestW]), label:'ton jour le plus actif', sub:`${nf0.format(wdAvg[bestW])} pas en moyenne, contre ${nf0.format(wdAvg[worstW])} le ${DAYS[worstW]}` },
+  ];
+  document.getElementById('stepsPerspectiveCards').innerHTML = facts.map(f=>`
+    <div class="card" style="text-align:center;padding:26px 18px;">
+      <div style="font-size:26px;margin-bottom:6px;">${f.icon}</div>
+      <div class="v" style="font-size:28px;">${f.big}</div>
+      <div class="k" style="text-transform:none;letter-spacing:0;font-size:13px;margin-top:4px;">${f.label}</div>
+      <div class="sub" style="margin-top:8px;">${f.sub}</div>
+    </div>
+  `).join('');
+}
+renderStepsPerspective();
+
 
 </script>
 <script>
